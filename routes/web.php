@@ -85,51 +85,87 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
 
+
         // Dashboard Admin
         Route::get('/dashboard', function () {
 
-    // Statistik kategori dan produk
-    $totalCategories = Category::count();
-    $totalProducts = Product::count();
-    $activeProducts = Product::where('is_active', true)->count();
-    $totalCustomers = User::where('role', 'customer')->count();
-    $totalStock = Product::sum('stock');
+            // Statistik kategori dan produk
+            $totalCategories = Category::count();
+            $totalProducts = Product::count();
+            $activeProducts = Product::where('is_active', true)->count();
+            $totalCustomers = User::where('role', 'customer')->count();
+            $totalStock = Product::sum('stock');
 
-    // Statistik pesanan
-    $totalOrders = Order::count();
-    $pendingOrders = Order::where('status', 'pending')->count();
-    $processingOrders = Order::where('status', 'processing')->count();
-    $shippedOrders = Order::where('status', 'shipped')->count();
-    $completedOrders = Order::where('status', 'completed')->count();
-    $cancelledOrders = Order::where('status', 'cancelled')->count();
+            // Statistik pesanan
+            $totalOrders = Order::count();
+            $pendingOrders = Order::where('status', 'pending')->count();
+            $processingOrders = Order::where('status', 'processing')->count();
+            $shippedOrders = Order::where('status', 'shipped')->count();
+            $completedOrders = Order::where('status', 'completed')->count();
+            $cancelledOrders = Order::where('status', 'cancelled')->count();
 
-    // Total pendapatan dari pesanan selesai
-    $totalRevenue = Order::where('status', 'completed')
-        ->sum('total_amount');
+            // Statistik metode pembayaran
+            $totalCodOrders = Order::where('payment_method', 'cod')->count();
 
-    // Lima pesanan terbaru
-    $recentOrders = Order::with('user')
-        ->latest()
-        ->take(5)
-        ->get();
+            $totalDanaOrders = Order::where('payment_method', 'bank_transfer')->count();
 
-    return view('admin.dashboard', compact(
-        'totalCategories',
-        'totalProducts',
-        'activeProducts',
-        'totalCustomers',
-        'totalStock',
-        'totalOrders',
-        'pendingOrders',
-        'processingOrders',
-        'shippedOrders',
-        'completedOrders',
-        'cancelledOrders',
-        'totalRevenue',
-        'recentOrders'
-        ));
+            // Statistik status pembayaran
+            $unpaidPayments = Order::where('payment_status', 'unpaid')->count();
 
-    })->name('dashboard');
+            $waitingPayments = Order::where(
+                'payment_status',
+                'waiting_verification'
+            )->count();
+
+            $paidPayments = Order::where('payment_status', 'paid')->count();
+
+            $rejectedPayments = Order::where('payment_status', 'rejected')->count();
+
+            // Pendapatan dari seluruh pembayaran yang sudah lunas
+            $totalRevenue = Order::where('payment_status', 'paid')
+                ->sum('total_amount');
+
+            // Pendapatan berdasarkan metode pembayaran
+            $codRevenue = Order::where('payment_method', 'cod')
+                ->where('payment_status', 'paid')
+                ->sum('total_amount');
+
+            $danaRevenue = Order::where('payment_method', 'bank_transfer')
+                ->where('payment_status', 'paid')
+                ->sum('total_amount');
+
+            // Lima pesanan terbaru
+            $recentOrders = Order::with('user')
+                ->latest()
+                ->take(5)
+                ->get();
+
+            return view('admin.dashboard', compact(
+                'totalCategories',
+                'totalProducts',
+                'activeProducts',
+                'totalCustomers',
+                'totalStock',
+                'totalOrders',
+                'pendingOrders',
+                'processingOrders',
+                'shippedOrders',
+                'completedOrders',
+                'cancelledOrders',
+                'totalCodOrders',
+                'totalDanaOrders',
+                'unpaidPayments',
+                'waitingPayments',
+                'paidPayments',
+                'rejectedPayments',
+                'totalRevenue',
+                'codRevenue',
+                'danaRevenue',
+                'recentOrders'
+            ));
+
+        })->name('dashboard');
+
 
 
         // CRUD Kategori
@@ -146,6 +182,21 @@ Route::middleware('auth')->group(function () {
 
         Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])
             ->name('orders.updateStatus');
+        
+        Route::patch('/orders/{order}/verify-payment', [AdminOrderController::class, 'verifyPayment'])
+            ->name('orders.verifyPayment');
+
+        Route::patch('/orders/{order}/mark-cod-paid', [AdminOrderController::class, 'markCodAsPaid'])
+            ->name('orders.markCodAsPaid');
+
+        Route::get('/orders/{order}/payment-proof', [AdminOrderController::class, 'downloadPaymentProof'])
+            ->name('orders.paymentProof');
+
+        Route::get('/payments', [AdminOrderController::class, 'payments'])
+            ->name('payments.index');
+
+        Route::get('/payments/export', [AdminOrderController::class, 'exportPayments'])
+            ->name('payments.export');
 
     });
 
@@ -212,6 +263,9 @@ Route::get('/dashboard', function () {
 
         Route::get('/orders/{order}', [OrderController::class, 'show'])
             ->name('orders.show');
+        
+        Route::post('/orders/{order}/payment-proof', [OrderController::class, 'uploadPaymentProof'])
+            ->name('orders.payment-proof');
 
     });
 

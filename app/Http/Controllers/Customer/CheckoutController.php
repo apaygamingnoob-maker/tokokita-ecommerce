@@ -51,11 +51,18 @@ class CheckoutController extends Controller
     // Memproses konfirmasi pesanan
     public function store(Request $request)
     {
+        // Validasi data checkout dan metode pembayaran
         $validated = $request->validate([
             'recipient_name' => ['required', 'string', 'max:255'],
             'recipient_phone' => ['required', 'string', 'max:20'],
             'shipping_address' => ['required', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:1000'],
+
+            // Metode pembayaran
+            'payment_method' => [
+                'required',
+                'in:cod,bank_transfer'
+            ],
         ]);
 
         $order = DB::transaction(function () use ($validated) {
@@ -117,7 +124,7 @@ class CheckoutController extends Controller
                 now()->format('YmdHis') . '-' .
                 Str::upper(Str::random(5));
 
-            // Menyimpan data pesanan
+            // Menyimpan data pesanan dan pembayaran
             $order = Order::create([
                 'user_id' => auth()->id(),
                 'order_number' => $orderNumber,
@@ -127,6 +134,10 @@ class CheckoutController extends Controller
                 'shipping_address' => $validated['shipping_address'],
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
+
+                // Data pembayaran
+                'payment_method' => $validated['payment_method'],
+                'payment_status' => 'unpaid',
             ]);
 
             // Menyimpan rincian pesanan dan mengurangi stok

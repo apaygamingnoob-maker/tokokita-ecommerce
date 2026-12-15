@@ -73,6 +73,7 @@
         align-items: center;
         justify-content: center;
         font-size: 21px;
+        flex-shrink: 0;
     }
 
     .stat-title {
@@ -176,6 +177,31 @@
         color: rgba(255,255,255,.8);
     }
 
+    .revenue-breakdown {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+        margin-top: 22px;
+    }
+
+    .revenue-breakdown-item {
+        background: rgba(255,255,255,.12);
+        padding: 15px;
+        border-radius: 12px;
+    }
+
+    .revenue-breakdown-item span {
+        display: block;
+        color: rgba(255,255,255,.8);
+        font-size: 12px;
+        margin-bottom: 7px;
+    }
+
+    .revenue-breakdown-item strong {
+        font-size: 19px;
+        overflow-wrap: anywhere;
+    }
+
     .table-wrapper {
         width: 100%;
         overflow-x: auto;
@@ -184,7 +210,7 @@
     .admin-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 700px;
+        min-width: 1000px;
     }
 
     .admin-table th {
@@ -252,6 +278,26 @@
         color: #842029;
     }
 
+    .payment-unpaid {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .payment-waiting {
+        background: #cfe2ff;
+        color: #084298;
+    }
+
+    .payment-paid {
+        background: #d1e7dd;
+        color: #146c43;
+    }
+
+    .payment-rejected {
+        background: #f8d7da;
+        color: #842029;
+    }
+
     .detail-link {
         color: #176b3a;
         font-weight: 700;
@@ -296,6 +342,10 @@
 
         .revenue-card h2 {
             font-size: 26px;
+        }
+
+        .revenue-breakdown {
+            grid-template-columns: 1fr;
         }
     }
 </style>
@@ -424,17 +474,101 @@
         </div>
     </div>
 
+    {{-- Ringkasan Metode Pembayaran --}}
+    <div class="admin-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>Ringkasan Metode Pembayaran</h3>
+                <p>Perbandingan pesanan berdasarkan metode pembayaran pelanggan.</p>
+            </div>
+            <a href="{{ route('admin.orders.index') }}" class="stat-link">
+                Kelola Pembayaran →
+            </a>
+        </div>
+
+        <div class="status-grid">
+
+            <div class="status-card" style="background:#e8f5e9;">
+                <p>Pesanan COD</p>
+                <h2>{{ $totalCodOrders }}</h2>
+            </div>
+
+            <div class="status-card" style="background:#e3f2fd;">
+                <p>Pesanan DANA</p>
+                <h2>{{ $totalDanaOrders }}</h2>
+            </div>
+
+        </div>
+    </div>
+
+    {{-- Ringkasan Status Pembayaran --}}
+    <div class="admin-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>Ringkasan Status Pembayaran</h3>
+                <p>Pantau pembayaran pelanggan dan bukti transfer yang perlu diverifikasi.</p>
+            </div>
+            <a href="{{ route('admin.orders.index') }}" class="stat-link">
+                Periksa Pembayaran →
+            </a>
+        </div>
+
+        <div class="status-grid">
+
+            <div class="status-card" style="background:#fff8e1;">
+                <p>Belum Dibayar</p>
+                <h2>{{ $unpaidPayments }}</h2>
+            </div>
+
+            <div class="status-card" style="background:#e3f2fd;">
+                <p>Menunggu Verifikasi</p>
+                <h2>{{ $waitingPayments }}</h2>
+            </div>
+
+            <div class="status-card" style="background:#e8f5e9;">
+                <p>Sudah Lunas</p>
+                <h2>{{ $paidPayments }}</h2>
+            </div>
+
+            <div class="status-card" style="background:#ffebee;">
+                <p>Pembayaran Ditolak</p>
+                <h2>{{ $rejectedPayments }}</h2>
+            </div>
+
+        </div>
+    </div>
+
     {{-- Total Pendapatan --}}
     <div class="revenue-card">
-        <p>💰 Total Pendapatan</p>
+        <p>💰 Total Pendapatan Terverifikasi</p>
 
         <h2>
             Rp {{ number_format($totalRevenue, 0, ',', '.') }}
         </h2>
 
         <small>
-            Akumulasi transaksi dengan status selesai.
+            Akumulasi pesanan dengan status pembayaran sudah lunas.
         </small>
+
+        <div class="revenue-breakdown">
+
+            <div class="revenue-breakdown-item">
+                <span>Pendapatan COD</span>
+                <strong>
+                    Rp {{ number_format($codRevenue, 0, ',', '.') }}
+                </strong>
+            </div>
+
+            <div class="revenue-breakdown-item">
+                <span>Pendapatan DANA</span>
+                <strong>
+                    Rp {{ number_format($danaRevenue, 0, ',', '.') }}
+                </strong>
+            </div>
+
+        </div>
     </div>
 
     {{-- Pesanan Terbaru --}}
@@ -460,7 +594,9 @@
                         <th>Nomor Pesanan</th>
                         <th>Pelanggan</th>
                         <th>Total Pembayaran</th>
-                        <th>Status</th>
+                        <th>Metode Pembayaran</th>
+                        <th>Status Pembayaran</th>
+                        <th>Status Pesanan</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -485,6 +621,24 @@
                                 'completed' => 'status-completed',
                                 'cancelled' => 'status-cancelled',
                             ];
+
+                            $paymentLabels = [
+                                'unpaid' => 'Belum Dibayar',
+                                'waiting_verification' => 'Menunggu Verifikasi',
+                                'paid' => 'Lunas',
+                                'rejected' => 'Ditolak',
+                            ];
+
+                            $paymentClasses = [
+                                'unpaid' => 'payment-unpaid',
+                                'waiting_verification' => 'payment-waiting',
+                                'paid' => 'payment-paid',
+                                'rejected' => 'payment-rejected',
+                            ];
+
+                            $paymentMethodLabel = $order->payment_method === 'cod'
+                                ? 'COD'
+                                : ($order->payment_method === 'bank_transfer' ? 'DANA' : '-');
                         @endphp
 
                         <tr>
@@ -507,6 +661,16 @@
                             </td>
 
                             <td>
+                                <strong>{{ $paymentMethodLabel }}</strong>
+                            </td>
+
+                            <td>
+                                <span class="status-badge {{ $paymentClasses[$order->payment_status] ?? '' }}">
+                                    {{ $paymentLabels[$order->payment_status] ?? ucfirst($order->payment_status ?? '-') }}
+                                </span>
+                            </td>
+
+                            <td>
                                 <span class="status-badge {{ $statusClasses[$order->status] ?? '' }}">
                                     {{ $statusLabels[$order->status] ?? ucfirst($order->status) }}
                                 </span>
@@ -523,7 +687,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="6">
+                            <td colspan="8">
                                 <div class="empty-orders">
                                     <div>🧾</div>
                                     <strong>Belum Ada Pesanan</strong>

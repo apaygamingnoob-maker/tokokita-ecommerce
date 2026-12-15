@@ -188,6 +188,79 @@
         margin: 7px 0 0 18px;
     }
 
+    /* METODE PEMBAYARAN */
+    .payment-options {
+        display: grid;
+        gap: 12px;
+    }
+
+    .payment-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid #dce5de;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: .2s;
+        background: #fff;
+    }
+
+    .payment-option:hover {
+        border-color: #176b3a;
+        background: #f5faf6;
+    }
+
+    .payment-option:has(input:checked) {
+        border-color: #176b3a;
+        background: #f0f8f1;
+        box-shadow: 0 0 0 2px rgba(23,107,58,.08);
+    }
+
+    .payment-option input {
+        width: 17px;
+        height: 17px;
+        margin-top: 3px;
+        accent-color: #176b3a;
+        flex-shrink: 0;
+    }
+
+    .payment-option-content {
+        flex: 1;
+    }
+
+    .payment-option-title {
+        color: #26352b;
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .payment-option-description {
+        color: #777;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .payment-icon {
+        font-size: 23px;
+    }
+
+    .payment-info {
+        background: #f2f8f3;
+        border: 1px solid #dcebdd;
+        padding: 13px;
+        border-radius: 9px;
+        color: #526b58;
+        font-size: 12px;
+        line-height: 1.7;
+        margin-top: 14px;
+    }
+
+    .payment-info strong {
+        color: #176b3a;
+    }
+
     .btn-confirm {
         width: 100%;
         background: #176b3a;
@@ -268,28 +341,22 @@
 
     {{-- HEADER --}}
     <div class="checkout-header">
-
         <h1>Checkout Pesanan</h1>
 
         <p>
             Satu langkah lagi! Periksa pesanan dan lengkapi informasi pengirimanmu.
         </p>
-
     </div>
 
     {{-- NOTIFIKASI ERROR --}}
     @if(session('error'))
-
         <div class="checkout-alert">
             {{ session('error') }}
         </div>
-
     @endif
 
     @if($errors->any())
-
         <div class="checkout-alert">
-
             <strong>Periksa kembali data yang kamu masukkan:</strong>
 
             <ul>
@@ -297,9 +364,7 @@
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
-
         </div>
-
     @endif
 
     <div class="checkout-grid">
@@ -319,18 +384,14 @@
 
                             {{-- FOTO PRODUK --}}
                             @if($item->product->image)
-
                                 <img
                                     src="{{ asset('storage/' . $item->product->image) }}"
                                     alt="{{ $item->product->name }}"
                                 >
-
                             @else
-
                                 <div class="checkout-product-placeholder">
                                     📦 Produk
                                 </div>
-
                             @endif
 
                             {{-- INFORMASI PRODUK --}}
@@ -341,19 +402,15 @@
                                 </div>
 
                                 <div class="checkout-product-detail">
-
                                     {{ $item->quantity }} ×
                                     Rp{{ number_format($item->product->price, 0, ',', '.') }}
-
                                 </div>
 
                             </div>
 
                             {{-- SUBTOTAL --}}
                             <div class="checkout-product-subtotal">
-
                                 Rp{{ number_format($item->product->price * $item->quantity, 0, ',', '.') }}
-
                             </div>
 
                         </div>
@@ -386,16 +443,13 @@
             </div>
 
             <div class="checkout-info">
-
                 <strong>Informasi:</strong><br>
-
                 Pastikan nama penerima, nomor telepon, dan alamat pengiriman sudah benar agar pesanan dapat diproses dengan baik.
-
             </div>
 
         </div>
 
-        {{-- KOLOM KANAN: FORM PENGIRIMAN --}}
+        {{-- KOLOM KANAN: FORM CHECKOUT --}}
         <div>
 
             <div class="checkout-card">
@@ -492,6 +546,83 @@
                         @error('notes')
                             <small class="field-error">{{ $message }}</small>
                         @enderror
+
+                    </div>
+
+                    {{-- METODE PEMBAYARAN --}}
+                    <div class="form-group">
+
+                        <label>
+                            Metode Pembayaran
+                        </label>
+
+                        <div class="payment-options">
+
+                            {{-- COD --}}
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="cod"
+                                    required
+                                    {{ old('payment_method', 'cod') === 'cod' ? 'checked' : '' }}
+                                >
+
+                                <div class="payment-option-content">
+
+                                    <div class="payment-option-title">
+                                        Bayar di Tempat (COD)
+                                    </div>
+
+                                    <div class="payment-option-description">
+                                        Lakukan pembayaran secara langsung ketika pesanan diterima.
+                                    </div>
+
+                                </div>
+
+                                <span class="payment-icon">💵</span>
+
+                            </label>
+
+                            {{-- TRANSFER BANK --}}
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="bank_transfer"
+                                    required
+                                    {{ old('payment_method') === 'bank_transfer' ? 'checked' : '' }}
+                                >
+
+                                <div class="payment-option-content">
+
+                                    <div class="payment-option-title">
+                                        Transfer Bank
+                                    </div>
+
+                                    <div class="payment-option-description">
+                                        Lakukan transfer pembayaran terlebih dahulu dan unggah bukti transfer untuk diverifikasi admin.
+                                    </div>
+
+                                </div>
+
+                                <span class="payment-icon">🏦</span>
+
+                            </label>
+
+                        </div>
+
+                        @error('payment_method')
+                            <small class="field-error">{{ $message }}</small>
+                        @enderror
+
+                        <div class="payment-info">
+                            <strong>Informasi Pembayaran:</strong><br>
+                            Untuk pembayaran COD, pembayaran dilakukan saat pesanan diterima.
+                            Untuk transfer bank, informasi rekening dan fitur unggah bukti pembayaran akan tersedia setelah pesanan dibuat.
+                        </div>
 
                     </div>
 

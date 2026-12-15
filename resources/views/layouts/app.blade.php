@@ -404,6 +404,11 @@
                         Pesanan
                     </a>
 
+                    <a href="{{ route('admin.payments.index') }}"
+                       class="nav-link {{ request()->routeIs('admin.payments.*') ? 'active' : '' }}">
+                        Pembayaran
+                    </a>
+
                 @else
 
                     <a href="{{ route('customer.dashboard') }}"

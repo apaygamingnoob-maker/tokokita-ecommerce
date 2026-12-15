@@ -136,10 +136,39 @@
         color: #991b1b;
     }
 
+    .payment-status {
+        display: inline-block;
+        padding: 7px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        line-height: 1.4;
+    }
+
+    .payment-unpaid {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .payment-waiting {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .payment-paid {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .payment-rejected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
     .order-info {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 15px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
         margin-bottom: 19px;
     }
 
@@ -147,6 +176,7 @@
         background: #f7faf7;
         padding: 14px;
         border-radius: 9px;
+        min-width: 0;
     }
 
     .order-info-label {
@@ -159,12 +189,20 @@
         color: #26352b;
         font-size: 14px;
         font-weight: bold;
+        overflow-wrap: anywhere;
     }
 
     .order-total {
         color: #176b3a;
         font-size: 19px;
         font-weight: bold;
+    }
+
+    .payment-date {
+        color: #718071;
+        font-size: 11px;
+        margin-top: 7px;
+        line-height: 1.6;
     }
 
     .order-footer {
@@ -293,6 +331,30 @@
     }
 </style>
 
+@php
+    $statusLabels = [
+        'pending' => 'Menunggu',
+        'processing' => 'Diproses',
+        'shipped' => 'Dikirim',
+        'completed' => 'Selesai',
+        'cancelled' => 'Dibatalkan',
+    ];
+
+    $paymentLabels = [
+        'unpaid' => 'Belum Dibayar',
+        'waiting_verification' => 'Menunggu Verifikasi',
+        'paid' => 'Sudah Dibayar',
+        'rejected' => 'Pembayaran Ditolak',
+    ];
+
+    $paymentClasses = [
+        'unpaid' => 'payment-unpaid',
+        'waiting_verification' => 'payment-waiting',
+        'paid' => 'payment-paid',
+        'rejected' => 'payment-rejected',
+    ];
+@endphp
+
 <div class="orders-container">
 
     {{-- HEADER --}}
@@ -301,7 +363,7 @@
         <h1>Riwayat Pesanan</h1>
 
         <p>
-            Pantau semua transaksi dan perkembangan pesananmu
+            Pantau semua transaksi, status pesanan, dan pembayaranmu
             melalui halaman riwayat pesanan Toko Kita.
         </p>
 
@@ -313,11 +375,9 @@
 
     {{-- NOTIFIKASI --}}
     @if(session('success'))
-
         <div class="orders-alert">
             ✓ {{ session('success') }}
         </div>
-
     @endif
 
     {{-- JUDUL DAFTAR --}}
@@ -357,12 +417,12 @@
                 </div>
 
                 <span class="order-status status-{{ $order->status }}">
-                    {{ ucfirst($order->status) }}
+                    {{ $statusLabels[$order->status] ?? ucfirst($order->status) }}
                 </span>
 
             </div>
 
-            {{-- INFORMASI PESANAN --}}
+            {{-- INFORMASI PESANAN DAN PEMBAYARAN --}}
             <div class="order-info">
 
                 <div class="order-info-box">
@@ -389,6 +449,45 @@
 
                 </div>
 
+                
+        <div class="order-info-box">
+
+    <p class="order-info-label">
+        Metode Pembayaran
+    </p>
+
+    <div class="order-info-value">
+        @if($order->payment_method === 'cod')
+            Bayar di Tempat (COD)
+        @elseif($order->payment_method === 'bank_transfer')
+            DANA
+        @else
+            Belum ditentukan
+        @endif
+    </div>
+
+</div>
+
+
+                <div class="order-info-box">
+
+                    <p class="order-info-label">
+                        Status Pembayaran
+                    </p>
+
+                    <span class="payment-status {{ $paymentClasses[$order->payment_status] ?? 'payment-unpaid' }}">
+                        {{ $paymentLabels[$order->payment_status] ?? ucfirst($order->payment_status ?? 'unpaid') }}
+                    </span>
+
+                    @if($order->paid_at)
+                        <p class="payment-date">
+                            ✓ Dibayar pada
+                            {{ $order->paid_at->format('d M Y, H:i') }}
+                        </p>
+                    @endif
+
+                </div>
+
             </div>
 
             {{-- FOOTER --}}
@@ -398,8 +497,10 @@
                     Terima kasih telah berbelanja di Toko Kita.
                 </p>
 
-                <a href="{{ route('customer.orders.show', $order->id) }}"
-                   class="btn-detail">
+                <a
+                    href="{{ route('customer.orders.show', $order->id) }}"
+                    class="btn-detail"
+                >
                     Lihat Detail Pesanan →
                 </a>
 
@@ -422,8 +523,10 @@
                 Yuk, temukan produk kebutuhan harianmu!
             </p>
 
-            <a href="{{ route('customer.products.index') }}"
-               class="btn-shopping">
+            <a
+                href="{{ route('customer.products.index') }}"
+                class="btn-shopping"
+            >
                 Mulai Belanja
             </a>
 
