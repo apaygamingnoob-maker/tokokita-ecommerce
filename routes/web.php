@@ -1,8 +1,19 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Models\Order;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\User;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Customer\StorefrontController;
+use App\Http\Controllers\Customer\CartController;
+use App\Http\Controllers\Customer\CheckoutController;
+use App\Http\Controllers\Customer\OrderController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -69,25 +80,138 @@ Route::middleware('auth')->group(function () {
 });
 
 // Halaman khusus admin
-Route::middleware(['auth', 'role:admin'])
-    ->prefix('admin')
-    ->name('admin.')
-    ->group(function () {
+    Route::middleware(['auth', 'role:admin'])
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
 
+        // Dashboard Admin
         Route::get('/dashboard', function () {
-            return view('admin.dashboard');
-        })->name('dashboard');
+
+    // Statistik kategori dan produk
+    $totalCategories = Category::count();
+    $totalProducts = Product::count();
+    $activeProducts = Product::where('is_active', true)->count();
+    $totalCustomers = User::where('role', 'customer')->count();
+    $totalStock = Product::sum('stock');
+
+    // Statistik pesanan
+    $totalOrders = Order::count();
+    $pendingOrders = Order::where('status', 'pending')->count();
+    $processingOrders = Order::where('status', 'processing')->count();
+    $shippedOrders = Order::where('status', 'shipped')->count();
+    $completedOrders = Order::where('status', 'completed')->count();
+    $cancelledOrders = Order::where('status', 'cancelled')->count();
+
+    // Total pendapatan dari pesanan selesai
+    $totalRevenue = Order::where('status', 'completed')
+        ->sum('total_amount');
+
+    // Lima pesanan terbaru
+    $recentOrders = Order::with('user')
+        ->latest()
+        ->take(5)
+        ->get();
+
+    return view('admin.dashboard', compact(
+        'totalCategories',
+        'totalProducts',
+        'activeProducts',
+        'totalCustomers',
+        'totalStock',
+        'totalOrders',
+        'pendingOrders',
+        'processingOrders',
+        'shippedOrders',
+        'completedOrders',
+        'cancelledOrders',
+        'totalRevenue',
+        'recentOrders'
+        ));
+
+    })->name('dashboard');
+
+
+        // CRUD Kategori
+        Route::resource('categories', CategoryController::class);
+
+        // CRUD Produk
+        Route::resource('products', ProductController::class);
+
+        Route::get('/orders', [AdminOrderController::class, 'index'])
+            ->name('orders.index');
+
+        Route::get('/orders/{order}', [AdminOrderController::class, 'show'])
+            ->name('orders.show');
+
+        Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])
+            ->name('orders.updateStatus');
 
     });
 
+
 // Halaman khusus customer
+
 Route::middleware(['auth', 'role:customer'])
     ->prefix('customer')
     ->name('customer.')
     ->group(function () {
 
-        Route::get('/dashboard', function () {
-            return view('customer.dashboard');
-        })->name('dashboard');
+        
+Route::get('/dashboard', function () {
+
+    $categories = Category::withCount([
+        'products' => function ($query) {
+            $query->where('is_active', true)
+                  ->where('stock', '>', 0);
+        }
+    ])
+    ->orderBy('name')
+    ->take(6)
+    ->get();
+
+    $featuredProducts = Product::with('category')
+        ->where('is_active', true)
+        ->where('stock', '>', 0)
+        ->latest()
+        ->take(8)
+        ->get();
+
+    return view('customer.dashboard', compact(
+        'categories',
+        'featuredProducts'
+    ));
+
+})->name('dashboard');
+
+
+        // Katalog Produk Customer
+        Route::get('/products', [StorefrontController::class, 'index'])
+            ->name('products.index');
+
+        Route::get('/cart', [CartController::class, 'index'])
+            ->name('cart.index');
+
+        Route::post('/cart/{product}', [CartController::class, 'store'])
+            ->name('cart.store');
+
+        Route::patch('/cart/{cartItem}', [CartController::class, 'update'])
+            ->name('cart.update');
+
+        Route::delete('/cart/{cartItem}', [CartController::class, 'destroy'])
+            ->name('cart.destroy');
+        
+        Route::get('/checkout', [CheckoutController::class, 'index'])
+            ->name('checkout.index');
+        
+        Route::post('/checkout', [CheckoutController::class, 'store'])
+            ->name('checkout.store');
+
+        Route::get('/orders', [OrderController::class, 'index'])
+            ->name('orders.index');
+
+        Route::get('/orders/{order}', [OrderController::class, 'show'])
+            ->name('orders.show');
 
     });
+

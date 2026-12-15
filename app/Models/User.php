@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'name',
@@ -36,4 +38,15 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function cart(): HasOne
+{
+    return $this->hasOne(Cart::class);
+}
+
+public function orders(): HasMany
+{
+    return $this->hasMany(Order::class);
+}
+
 }
