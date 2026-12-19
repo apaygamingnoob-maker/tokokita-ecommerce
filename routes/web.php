@@ -268,4 +268,3 @@ Route::get('/dashboard', function () {
             ->name('orders.payment-proof');
 
     });
-
